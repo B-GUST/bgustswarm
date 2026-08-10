@@ -1,0 +1,22 @@
+[package]
+name = "bgustswarm"
+version = "0.1.0"
+edition = "2021"
+description = "Metacognitive Agent Swarm microservice & MCP Server for bgustecosystem"
+
+[dependencies]
+bgust-common = { path = "../bgust-common" }
+axum = "0.7"
+tokio = { version = "1.36", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+anyhow = "1.0"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+tower-http = { version = "0.5", features = ["cors", "trace"] }
+utoipa = { version = "4", features = ["axum_extras"] }
+utoipa-swagger-ui = { version = "7", features = ["axum"] }
+rand = "0.8.5"
+chrono = "0.4"
+surrealdb = { version = "3.1.0", features = ["protocol-http"] }
+jsonwebtoken = "9.3.0"
