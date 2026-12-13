@@ -1,0 +1,31 @@
+# Build artifacts
+/target/
+**/*.rs.bk
+
+# Environment & secrets
+.env
+.env.*
+!.env.example
+/secrets/
+*.pem
+*.key
+*.p12
+*.pfx
+credentials*
+
+# Agent context memory & plans
+.GCC/
+.aiyoucli/
+.claude/
+AGENTS.md
+CLAUDE.md
+GEMINI.md
+MEMORY.md
+AUDIT_REPORT.md
+
+# Runtime & OS
+*.log
+*.db
+*.sqlite
+.DS_Store
+Thumbs.db
