@@ -2,7 +2,8 @@ use crate::mcp::{McpRequest, McpServer};
 use crate::profile::CognitiveProfile;
 use crate::swarm::{MetacognitiveSwarm, SwarmTaskInput};
 use axum::{
-    extract::Json,
+    extract::{DefaultBodyLimit, Json},
+    http::StatusCode,
     routing::{get, post},
     Router,
 };
@@ -11,9 +12,12 @@ use std::sync::Arc;
 use utoipa::OpenApi;
 use utoipa_swagger_ui::SwaggerUi;
 
+/// Maximum accepted request body size (2 MiB).
+pub const MAX_BODY_BYTES: usize = 2 * 1024 * 1024;
+
 #[derive(OpenApi)]
 #[openapi(
-    paths(health_check, get_profile, run_swarm, handle_mcp_http),
+    paths(health_check, get_profile, evaluate_swarm, handle_mcp_http),
     tags(
         (name = "bgustswarm", description = "Metacognitive Agent Swarm & MCP Server REST API")
     )
@@ -23,12 +27,25 @@ pub struct ApiDoc;
 pub fn app_router() -> Router {
     let mcp_server = Arc::new(McpServer::new());
 
-    Router::new()
-        .route("/health", get(health_check))
+    // Protected surface: every route below requires a valid service token.
+    let protected = Router::new()
         .route("/profiles/default", get(get_profile))
-        .route("/swarm/run", post(run_swarm))
+        .route("/swarm/run", post(evaluate_swarm))
+        .route("/v1/swarm/evaluate", post(evaluate_swarm))
         .route("/mcp", post(move |body| handle_mcp_http(body, mcp_server)))
-        .merge(SwaggerUi::new("/docs").url("/api-docs/openapi.json", ApiDoc::openapi()))
+        .route_layer(axum::middleware::from_fn(
+            bgust_common::auth::auth_middleware,
+        ));
+
+    Router::new()
+        // Public surface: liveness, OpenAPI document and Swagger UI.
+        .route("/health", get(health_check))
+        .merge(
+            SwaggerUi::new("/docs").url("/api-docs/openapi.json", ApiDoc::openapi()),
+        )
+        .merge(protected)
+        .layer(bgust_common::config::cors_layer())
+        .layer(DefaultBodyLimit::max(MAX_BODY_BYTES))
 }
 
 #[utoipa::path(
@@ -50,27 +67,61 @@ pub async fn get_profile() -> Json<Value> {
     Json(json!(profile))
 }
 
+/// Runs the metacognitive swarm against the real inference backend.
+///
+/// `POST /v1/swarm/evaluate` (and its backwards compatible alias `POST /swarm/run`)
+/// answers `200` with the evaluation payload only when the backend really produced an
+/// answer, and `502 Bad Gateway` otherwise.
 #[utoipa::path(
     post,
-    path = "/swarm/run",
+    path = "/v1/swarm/evaluate",
     request_body = Value,
-    responses((status = 200, description = "Run Metacognitive Swarm task execution"))
+    responses(
+        (status = 200, description = "Metacognitive swarm evaluation completed"),
+        (status = 502, description = "The inference backend (bgustinfer) could not be reached or failed")
+    )
 )]
-pub async fn run_swarm(Json(payload): Json<Value>) -> Json<Value> {
-    let task_id = payload.get("task_id").and_then(|v| v.as_str()).unwrap_or("task_001").to_string();
-    let stmt = payload.get("problem_statement").and_then(|v| v.as_str()).unwrap_or("Default Metacognitive Task").to_string();
+pub async fn evaluate_swarm(Json(payload): Json<Value>) -> (StatusCode, Json<Value>) {
+    let task_id = payload
+        .get("task_id")
+        .and_then(|value| value.as_str())
+        .unwrap_or("task_001")
+        .to_string();
+    let problem_statement = payload
+        .get("problem_statement")
+        .or_else(|| payload.get("prompt"))
+        .and_then(|value| value.as_str())
+        .unwrap_or("Default Metacognitive Task")
+        .to_string();
 
     let input = SwarmTaskInput {
-        task_id,
-        problem_statement: stmt,
+        task_id: task_id.clone(),
+        problem_statement,
     };
 
     let profile = CognitiveProfile::default_august_heuristics();
     let swarm = MetacognitiveSwarm::new(profile);
 
-    match swarm.execute_task(&input) {
-        Ok(result) => Json(json!({ "success": true, "result": result })),
-        Err(e) => Json(json!({ "success": false, "error": e.to_string() })),
+    match swarm.execute_task(&input).await {
+        Ok(result) => (
+            StatusCode::OK,
+            Json(json!({
+                "task_id": result.task_id,
+                "final_score": result.critic_evaluation.quality_score,
+                "critic_iterations": result.iterations,
+                "passed": result.critic_evaluation.passed,
+                "output": result.final_output,
+                "trace": result.trace,
+            })),
+        ),
+        Err(error) => (
+            StatusCode::BAD_GATEWAY,
+            Json(json!({
+                "task_id": task_id,
+                "error": "inference_backend_failure",
+                "message": error.to_string(),
+            })),
+        ),
     }
 }
 
