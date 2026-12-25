@@ -2,11 +2,19 @@
 name = "bgustswarm"
 version = "0.1.0"
 edition = "2021"
-description = "Metacognitive Agent Swarm microservice & MCP Server for bgustecosystem"
-license = "AGPL-3.0-only OR LicenseRef-Commercial"
+
+description = "Metacognitive multi-agent swarm microservice and Model Context Protocol (MCP) server built in Rust"
+license = "AGPL-3.0-only"
+repository = "https://github.com/B-GUST/bgustswarm"
+homepage = "https://bgustops.com/portfolio/bgustflow-swarm"
+documentation = "https://bgustops.com/docs"
+readme = "README.md"
+keywords = ["agents", "swarm", "mcp", "llm", "orchestration"]
+categories = ["web-programming::http-server", "science"]
+exclude = [".GCC/", ".aiyoucli/", ".env*", "target/", "models/", "*.bssm", "*.gguf", "*.safetensors"]
 
 [dependencies]
-bgust-common = { path = "../bgust-common" }
+bgust-common = { version = "0.2.0", path = "../bgust-common" }
 axum = "0.7"
 tokio = { version = "1.36", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }

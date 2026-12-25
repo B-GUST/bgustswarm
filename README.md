@@ -1,63 +1,56 @@
-# `bgustswarm` — Microservicio de Enjambres Metacognitivos & Servidor MCP
+# `bgustswarm`
 
-**Part of the B-GUST Ecosystem — bgustops.com · services@bgustops.com**
+[![Crates.io](https://img.shields.io/crates/v/bgustswarm.svg)](https://crates.io/crates/bgustswarm) [![Docs.rs](https://docs.rs/bgustswarm/badge.svg)](https://docs.rs/bgustswarm) [![License](https://img.shields.io/badge/license-AGPL--3.0%20%7C%20Commercial-orange.svg)](./LICENSE) [![Rust](https://img.shields.io/badge/rust-1.85%2B-orange.svg)](https://www.rust-lang.org) [![GitHub](https://img.shields.io/badge/github-B--GUST%2Fbgustswarm-181717.svg)](https://github.com/B-GUST/bgustswarm) [![Showcase](https://img.shields.io/badge/showcase-bgustops.com-f97316.svg)](https://bgustops.com/portfolio/bgustflow-swarm) [![Docs](https://img.shields.io/badge/docs-mdBook-blue.svg)](https://bgustops.com/docs)
 
----
-
-## 1. 🎯 Propósito & Concepción
-`bgustswarm` operacionaliza la metacognición humana y la clonación de patrones heurísticos en un DAG de 4 agentes especializados (Analista, Estratega, Creador, Crítico).
+**Metacognitive Multi-Agent Swarm Microservice & Model Context Protocol (MCP) Server built in Rust (`Axum`).**
 
 ---
 
-## 2. ⚡ ¿Qué hace?
-- **Autopsia Cognitiva de 5 Dimensiones**: Modela triage, hipótesis, riesgos, priorización y sintaxis.
-- **Bucle de Reflexión del Crítico**: Reevalúa respuestas hasta alcanzar un score >= 0.92.
-- **Servidor MCP Nativo**: Registra 5 herramientas MCP para integración fluida con `aiyoucli`.
+## Features
+
+- **Multi-Agent Coordination** — Specialized agent personas with structured task decomposition, reflection loops, and prompt compilation (`prompt_compiler.rs`).
+- **Model Context Protocol (MCP) Server** — Exposes B-GUST tools and workflows to MCP-compatible AI clients over HTTP/JSON-RPC.
+- **Prefix-Friendly Inference Routing** — Designed to pair with `bgustinfer`'s RadixAttention KV-cache prefix sharing.
+
+## Installation & Quickstart
+
+```bash
+cargo install bgustswarm
+bgustswarm
+```
+
+## Configuration (Environment Variables)
+
+| Variable | Default | Description |
+|---|---|---|
+| `BGUST_SWARM_PORT` | `8086` | HTTP & MCP server port |
+| `BGUST_INFER_URL` | `http://127.0.0.1:8080` | Upstream `bgustinfer` OpenAI-compatible URL |
+| `RUST_LOG` | `info,bgustswarm=debug` | Structured log filter |
+
+## Attributions & Credits
+
+- **Model Context Protocol (MCP)** — Open protocol specification for LLM tool integration
+- [`SGLang`](https://github.com/sgl-project/sglang) (Apache-2.0) — Inspiration for shared-prefix multi-agent inference patterns
+- [`axum`](https://github.com/tokio-rs/axum), [`tokio`](https://github.com/tokio-rs/tokio), [`utoipa`](https://github.com/juhaku/utoipa), [`bgust-common`](https://github.com/B-GUST/bgust-common)
 
 ---
 
-## 3. 🛑 Alcance & Límites
-- **Qué hace**: Compilar System Prompts rígidos y calibrar heurísticas.
-- **Qué NO hace**: No reemplaza la inferencia directa de modelos locales.
+## Contributing
+
+Contributions from the open-source community are warmly welcome!
+
+1. Fork this repository and create a branch (`git checkout -b feat/your-improvement`).
+2. Run formatting, linting, and tests before opening a PR:
+   ```bash
+   cargo fmt --check
+   CARGO_BUILD_JOBS=2 cargo clippy -j 2 --all-targets
+   CARGO_BUILD_JOBS=2 cargo test -j 2
+   ```
+3. Follow the guidelines in [`CONTRIBUTING.md`](./CONTRIBUTING.md) and never commit `.env` files, credentials, or binary model weights.
+4. Open a Pull Request describing **why** the change matters, **what** changed, and **how** it was tested.
 
 ---
 
-## 4. 💡 Casos de Uso
-- Inyección de heurísticas metacognitivas en agentes de software.
-- Ejecución de calibración shadow-run contra respuestas humanas.
+## License
 
----
-
-## 5. 🛠️ Arquitectura & Dependencias
-- **Rust Edition 2021**
-- `axum`, `utoipa`, `serde`, `tokio`.
-
----
-
-## 6. 🔌 Referencia de API & Herramientas MCP
-- `POST /v1/swarm/evaluate` (alias retrocompatible: `POST /swarm/run`)
-- `bgust_metacognition_profile`
-- `bgust_metacognition_triage`
-- `bgust_metacognition_compile_prompt`
-- `bgust_metacognition_critic_evaluate`
-- `bgust_metacognition_shadow_calibrate`
-
-### 6.1 ⚙️ Configuración por variables de entorno
-| Variable | Default | Descripción |
-|----------|---------|-------------|
-| `BGUST_INFER_URL` | `http://127.0.0.1:8000` | Backend OpenAI-compatible (`POST /v1/chat/completions`) |
-| `BGUST_SWARM_MODEL` | `bgust-default` | Modelo solicitado al backend de inferencia |
-| `BGUST_SWARM_MAX_ITERATIONS` | `3` | Rondas máximas del bucle Crítico→Creador |
-| `BGUST_SWARM_HOST` | `127.0.0.1` | Interfaz de escucha del servicio |
-| `BGUST_SWARM_PORT` | `5006` | Puerto preferido del servicio |
-| `BGUST_SERVICE_TOKEN` | — | Bearer token opcional hacia el backend de inferencia |
-
-Rutas públicas: `/health`, `/docs`, `/api-docs/openapi.json`.
-Rutas protegidas (token de servicio): `/profiles/default`, `/swarm/run`, `/v1/swarm/evaluate`, `/mcp`.
-Si el backend de inferencia falla, `/v1/swarm/evaluate` responde `502 Bad Gateway` (nunca `200` con éxito simulado).
-
----
-
-## 7. 🏆 Estado & Diferenciación de Mercado
-- **Estado**: Producción (v0.1.0) en puerto `5006` y stdio `--mcp-stdio`.
-- **Diferenciación**: Único motor de clonación heurística metacognitiva con servidor MCP nativo.
+Dual-licensed under **AGPL-3.0-only** ([`LICENSE`](./LICENSE)) and the optional **B-GUST Commercial License** ([`COMMERCIAL_LICENSE.md`](./COMMERCIAL_LICENSE.md)).

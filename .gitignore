@@ -29,3 +29,14 @@ AUDIT_REPORT.md
 *.sqlite
 .DS_Store
 Thumbs.db
+
+# Security, local tooling, and model artifacts
+.agents/
+.gemini/
+.metrics/
+.bgust-pids
+AGENT.md
+*.bssm
+*.gguf
+*.safetensors
+target/
